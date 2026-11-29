@@ -147,7 +147,7 @@ docker build \
 ## Maintenance
 
 - `.github/workflows/release.yml` — builds native `amd64` and `arm64` images,
-  smoke-tests both, scans the amd64 image with Trivy, publishes a single
+  smoke-tests both, scans both images with Trivy, publishes a single
   multi-arch manifest and attests its provenance.
 - `.github/workflows/ci.yml` — runs hadolint/actionlint and a build smoke test
   on pull requests.
@@ -168,7 +168,7 @@ published (or manually), and each rebuild picks up the latest Debian 13
 packages. The per-platform builds disable buildx attestations because they
 would turn the per-arch digest into an index digest and break the manifest
 merge; provenance for the final multi-arch image is attested by the `merge` job
-instead, and an SBOM (CycloneDX) is uploaded with each release.
+instead, and a CycloneDX SBOM per architecture is uploaded with each release.
 
 ## License
 

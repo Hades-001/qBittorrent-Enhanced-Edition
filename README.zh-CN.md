@@ -141,7 +141,7 @@ docker build \
 ## 维护
 
 - `.github/workflows/release.yml` — 构建原生 `amd64` 和 `arm64` 镜像，对两者做冒烟测试，
-  使用 Trivy 扫描 amd64 镜像，发布单个多架构 manifest 并为其生成来源证明（provenance）。
+  使用 Trivy 扫描两个架构的镜像，发布单个多架构 manifest 并为其生成来源证明（provenance）。
 - `.github/workflows/ci.yml` — 在 Pull Request 上运行 hadolint/actionlint 和构建冒烟测试。
 - `.github/workflows/update-upstream.yml` — 每小时轮询上游，发现新版本后直接把版本更新
   （`tag` 以及 `TAG`/`SOURCE_SHA256` 构建参数）提交到 `main`，并显式触发发布工作流，
@@ -156,7 +156,7 @@ Debian 基础镜像刻意使用浮动的 `debian:13-slim` 标签，不单独追�
 （或手动触发）时才会重新构建，每次构建会使用最新的 Debian 13 软件包。
 平台构建禁用了 buildx 证明（attestation），因为这会将各架构的 digest 变成 index digest
 并破坏 manifest 合并；最终多架构镜像的 provenance 由 `merge` job 生成，
-每次发布还会上传 CycloneDX SBOM。
+每次发布还会上传两个架构各自的 CycloneDX SBOM。
 
 ## 许可证
 

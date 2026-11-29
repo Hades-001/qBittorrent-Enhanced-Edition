@@ -162,31 +162,56 @@ jobs:
           docker logs qbt-smoke || true
           [ "${code}" != "000" ]
 
-      - name: Trivy vulnerability scan
+      - name: Trivy vulnerability scan (amd64)
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: "${{ env.IMAGE }}@${{ steps.digests.outputs.amd64 }}"
           format: sarif
-          output: trivy-results.sarif
+          output: trivy-amd64.sarif
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: "0"
 
-      - name: Upload Trivy results
+      - name: Trivy vulnerability scan (arm64)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: "${{ env.IMAGE }}@${{ steps.digests.outputs.arm64 }}"
+          format: sarif
+          output: trivy-arm64.sarif
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "0"
+
+      - name: Upload Trivy results (amd64)
         uses: github/codeql-action/upload-sarif@v4
         # Best effort: code scanning may not be enabled on the repository. The
-        # SARIF file is always uploaded as an artifact below.
+        # SARIF files are always uploaded as an artifact below.
         continue-on-error: true
         with:
-          sarif_file: trivy-results.sarif
-          category: trivy
+          sarif_file: trivy-amd64.sarif
+          category: trivy-amd64
 
-      - name: Generate SBOM
+      - name: Upload Trivy results (arm64)
+        uses: github/codeql-action/upload-sarif@v4
+        continue-on-error: true
+        with:
+          sarif_file: trivy-arm64.sarif
+          category: trivy-arm64
+
+      - name: Generate SBOM (amd64)
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: "${{ env.IMAGE }}@${{ steps.digests.outputs.amd64 }}"
           format: cyclonedx
-          output: sbom.cdx.json
+          output: sbom-amd64.cdx.json
+          exit-code: "0"
+
+      - name: Generate SBOM (arm64)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: "${{ env.IMAGE }}@${{ steps.digests.outputs.arm64 }}"
+          format: cyclonedx
+          output: sbom-arm64.cdx.json
           exit-code: "0"
 
       - name: Upload security reports
@@ -194,8 +219,10 @@ jobs:
         with:
           name: security-reports
           path: |
-            trivy-results.sarif
-            sbom.cdx.json
+            trivy-amd64.sarif
+            trivy-arm64.sarif
+            sbom-amd64.cdx.json
+            sbom-arm64.cdx.json
           retention-days: 30
 
   merge:
