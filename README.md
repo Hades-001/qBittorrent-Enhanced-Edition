@@ -1,5 +1,7 @@
 # qBittorrent Enhanced Edition — Docker image
 
+[English](https://github.com/Hades-001/qBittorrent-Enhanced-Edition/blob/main/README.md) | [简体中文](https://github.com/Hades-001/qBittorrent-Enhanced-Edition/blob/main/README.zh-CN.md)
+
 [![Build and publish Docker image](https://github.com/Hades-001/qBittorrent-Enhanced-Edition/actions/workflows/release.yml/badge.svg)](https://github.com/Hades-001/qBittorrent-Enhanced-Edition/actions/workflows/release.yml)
 [![CI](https://github.com/Hades-001/qBittorrent-Enhanced-Edition/actions/workflows/ci.yml/badge.svg)](https://github.com/Hades-001/qBittorrent-Enhanced-Edition/actions/workflows/ci.yml)
 
@@ -9,7 +11,7 @@ Headless [qBittorrent Enhanced Edition](https://github.com/c0re100/qBittorrent-E
 - **Compiled from source**: the `qbittorrent-nox` binary is built inside the
   image build from the upstream release tarball, which is verified against a
   pinned SHA-256 checksum. No prebuilt executable is downloaded.
-- **Multi-arch**: `linux/amd64` and `linux/arm64` (armv7 is no longer built).
+- **Multi-arch**: `linux/amd64` and `linux/arm64`.
 - **Debian 13** based (Qt 6.8, libtorrent-rasterbar 2.0.11).
 - Runs qBittorrent as `PUID:PGID` through gosu, with a WebUI port, timezone
   and volume layout that are easy to customise.
