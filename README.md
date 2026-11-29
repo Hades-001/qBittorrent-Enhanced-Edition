@@ -103,13 +103,6 @@ orchestrators, but it assumes the WebUI listens on the loopback interface over
 plain HTTP. If you bind the WebUI to a specific address or enable HTTPS, disable
 or override the check (`docker run --no-healthcheck ...`).
 
-### Upgrading
-
-- **From the 4.5.x images** (for example `release-4.5.0.10`): this is a major
-  qBittorrent upgrade (4.5 → 5.3). Back up `/etc/qbittorrent` before upgrading
-  and let qBittorrent migrate the settings and resume data on first start. If
-  the migration fails, start with an empty configuration directory.
-
 ## Image tags
 
 | Tag | Description |

@@ -98,12 +98,6 @@ services:
 如果将 WebUI 绑定到特定地址或启用 HTTPS，请禁用或覆盖该检查
 （`docker run --no-healthcheck ...`）。
 
-### 升级
-
-- **从 4.5.x 镜像升级**（例如 `release-4.5.0.10`）：这是 qBittorrent 的大版本升级
-  （4.5 → 5.3）。升级前请备份 `/etc/qbittorrent`，并让 qBittorrent 在首次启动时
-  迁移设置和续传数据。若迁移失败，请使用空配置目录重新开始。
-
 ## 镜像标签
 
 | 标签 | 说明 |
