@@ -109,8 +109,6 @@ or override the check (`docker run --no-healthcheck ...`).
   qBittorrent upgrade (4.5 → 5.3). Back up `/etc/qbittorrent` before upgrading
   and let qBittorrent migrate the settings and resume data on first start. If
   the migration fails, start with an empty configuration directory.
-- **armv7** images are no longer built. Users on 32-bit ARM must stay on an
-  older tag.
 
 ## Image tags
 
