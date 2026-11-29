@@ -108,8 +108,8 @@ VOLUME ["/etc/qbittorrent"]
 ENV PUID=1000 \
     PGID=1000 \
     CONFIGURATION=/etc/qbittorrent \
-    DOWNLOADS=/root/downloads \
-    TORRENTS=/root/torrents \
+    DOWNLOADS_PATH=/root/downloads \
+    TORRENTS_PATH=/root/torrents \
     WEBUI_PORT=8080 \
     TORRENTING_PORT=6881 \
     HOME=/etc/qbittorrent

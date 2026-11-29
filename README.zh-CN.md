@@ -73,11 +73,14 @@ services:
 | `TORRENTING_PORT` | `6881` | BitTorrent 传入连接使用的端口（TCP/UDP）。启动时同时作为 `--torrenting-port` 传给 qBittorrent。 |
 | `TZ` | `Asia/Shanghai` | 时区。 |
 | `CONFIGURATION` | `/etc/qbittorrent` | qBittorrent 配置目录。 |
-| `DOWNLOADS` | `/root/downloads` | 默认下载目录。 |
-| `TORRENTS` | `/root/torrents` | 种子监视目录。 |
+| `DOWNLOADS_PATH` | `/root/downloads` | 下载目录，容器启动时会修正其属主。 |
+| `TORRENTS_PATH` | `/root/torrents` | 种子监视目录，容器启动时会修正其属主。 |
 | `HOME` | `/etc/qbittorrent` | qBittorrent 进程的家目录。gosu 对纯数字 UID 会将 `HOME` 设为 `/`，导致 qBittorrent 无法创建缓存目录，因此需要显式指定。 |
 | `SKIP_CHOWN` | `0` | 设为 `1` 可跳过启动时的属主修复（适用于只读挂载）。 |
 | `CHOWN_RECURSIVE` | `0` | 设为 `1` 时，启动时递归修改下载/种子目录的属主；默认只修改顶层目录，避免大型媒体库拖慢启动。 |
+
+`DOWNLOADS_PATH` 和 `TORRENTS_PATH` 是容器启动时修正属主的目录。如果你的数据挂载在其他
+路径，请把这两个变量指向对应的挂载点。它们由原来的 `DOWNLOADS` 和 `TORRENTS` 重命名而来。
 
 ### 卷
 

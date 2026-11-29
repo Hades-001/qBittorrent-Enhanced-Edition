@@ -34,8 +34,8 @@ if [ "$(id -u)" = '0' ]; then
         # Download directories can contain terabytes of data, so only their
         # top-level entry is fixed unless CHOWN_RECURSIVE=1 is set.
         chown_path "${CONFIGURATION}" 1
-        chown_path "${DOWNLOADS}" "${CHOWN_RECURSIVE:-0}"
-        chown_path "${TORRENTS}" "${CHOWN_RECURSIVE:-0}"
+        chown_path "${DOWNLOADS_PATH}" "${CHOWN_RECURSIVE:-0}"
+        chown_path "${TORRENTS_PATH}" "${CHOWN_RECURSIVE:-0}"
     fi
 
     # Re-apply HOME after gosu, which overwrites it for numeric users.

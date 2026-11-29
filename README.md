@@ -76,11 +76,16 @@ services:
 | `TORRENTING_PORT` | `6881` | Port used for incoming BitTorrent connections (TCP/UDP). Passed as `--torrenting-port` to qBittorrent on startup. |
 | `TZ` | `Asia/Shanghai` | Timezone. |
 | `CONFIGURATION` | `/etc/qbittorrent` | qBittorrent profile directory. |
-| `DOWNLOADS` | `/root/downloads` | Default download directory. |
-| `TORRENTS` | `/root/torrents` | Watched-torrents directory. |
+| `DOWNLOADS_PATH` | `/root/downloads` | Download directory whose ownership is fixed on startup. |
+| `TORRENTS_PATH` | `/root/torrents` | Watched-torrents directory whose ownership is fixed on startup. |
 | `HOME` | `/etc/qbittorrent` | Home directory of the qBittorrent process. Needed because gosu would otherwise set `HOME=/` for numeric UIDs, which breaks qBittorrent's cache directory. |
 | `SKIP_CHOWN` | `0` | Set to `1` to skip ownership fixes on start (useful with read-only mounts). |
 | `CHOWN_RECURSIVE` | `0` | Set to `1` to recursively `chown` the download/torrent directories on start. Only the top-level directory is fixed otherwise, which keeps startup fast on large libraries. |
+
+`DOWNLOADS_PATH` and `TORRENTS_PATH` are the directories whose ownership is
+fixed when the container starts. If you mount your data elsewhere, point them
+at the corresponding mount points. They were renamed from `DOWNLOADS` and
+`TORRENTS`.
 
 ### Volumes
 
