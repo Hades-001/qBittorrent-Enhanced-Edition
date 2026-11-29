@@ -1,0 +1,65 @@
+name: Update upstream version
+
+on:
+  schedule:
+    # Every Monday at 03:17 UTC.
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    name: Check for a new upstream release
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Resolve latest release
+        id: release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          latest=$(curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" \
+            https://api.github.com/repos/c0re100/qBittorrent-Enhanced-Edition/releases/latest \
+            | jq -r '.tag_name')
+          current=$(cat tag)
+          echo "latest=${latest}" >> "$GITHUB_OUTPUT"
+          if [ "${latest}" = "${current}" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Update tag and checksum
+        if: steps.release.outputs.changed == 'true'
+        env:
+          LATEST: ${{ steps.release.outputs.latest }}
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 --retry-delay 5 \
+            "https://github.com/c0re100/qBittorrent-Enhanced-Edition/archive/refs/tags/${LATEST}.tar.gz" \
+            -o /tmp/source.tar.gz
+          sha=$(sha256sum /tmp/source.tar.gz | cut -d' ' -f1)
+          echo "${LATEST}" > tag
+          sed -i -E "s|^ARG TAG=.*|ARG TAG=${LATEST}|" Dockerfile
+          sed -i -E "s|^ARG SOURCE_SHA256=.*|ARG SOURCE_SHA256=${sha}|" Dockerfile
+          git diff --stat
+
+      - name: Create pull request
+        if: steps.release.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v8
+        with:
+          commit-message: "chore: bump qBittorrent EE to ${{ steps.release.outputs.latest }}"
+          title: "chore: bump qBittorrent EE to ${{ steps.release.outputs.latest }}"
+          body: |
+            Automated update to `${{ steps.release.outputs.latest }}`.
+
+            - Updated `tag`
+            - Updated `ARG TAG` and `ARG SOURCE_SHA256` in `Dockerfile`
+          branch: chore/qbittorrent-${{ steps.release.outputs.latest }}
+          delete-branch: true

@@ -1,0 +1,6 @@
+# actionlint 1.7.12 does not know the ubuntu-26.04 runner labels yet.
+# Declaring them here keeps `actionlint` happy without downgrading the runners.
+self-hosted-runner:
+  labels:
+    - ubuntu-26.04
+    - ubuntu-26.04-arm

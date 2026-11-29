@@ -1,0 +1,6 @@
+# DL3008: apt package versions are intentionally not pinned; the Debian base
+#         image and its security updates control them.
+# DL3025: the shell-form CMD is required to expand WEBUI_PORT at runtime.
+ignored:
+  - DL3008
+  - DL3025

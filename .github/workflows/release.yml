@@ -1,13 +1,20 @@
-name: Build qBittorrent-EE Docker image
+name: Build and publish Docker image
 
 on:
   push:
+    branches:
+      - main
     paths:
       - "tag"
       - "Dockerfile"
       - "docker-entrypoint.sh"
       - ".github/workflows/release.yml"
   workflow_dispatch:
+
+# Serialize publishes: two overlapping runs must not interleave manifest lists.
+concurrency:
+  group: docker-publish-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -27,10 +34,10 @@ jobs:
           # Native builds: compiling qBittorrent under QEMU would be far too slow.
           - platform: linux/amd64
             arch: amd64
-            runner: ubuntu-latest
+            runner: ubuntu-26.04
           - platform: linux/arm64
             arch: arm64
-            runner: ubuntu-24.04-arm
+            runner: ubuntu-26.04-arm
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -38,6 +45,14 @@ jobs:
       - name: Read release tag
         id: tag
         run: echo "value=$(cat tag)" >> "$GITHUB_OUTPUT"
+
+      - name: Check tag consistency
+        run: |
+          dockerfile_tag=$(sed -n 's/^ARG TAG=//p' Dockerfile)
+          [ "$(cat tag)" = "${dockerfile_tag}" ] || {
+            echo "tag file ($(cat tag)) and Dockerfile ARG TAG (${dockerfile_tag}) differ" >&2
+            exit 1
+          }
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
@@ -61,6 +76,11 @@ jobs:
             org.opencontainers.image.version=${{ steps.tag.outputs.value }}
             org.opencontainers.image.revision=${{ github.sha }}
           outputs: type=image,name=${{ secrets.DOCKERHUB_USERNAME }}/${{ env.IMAGE_NAME }},push-by-digest=true,name-canonical=true,push=true
+          # Attestations change the digest output into an index digest and break
+          # the imagetools merge below. Provenance is attested on the final
+          # multi-arch digest by the merge job instead.
+          provenance: false
+          sbom: false
           cache-from: type=gha,scope=${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=${{ matrix.arch }}
 
@@ -82,10 +102,109 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  test:
+    name: Smoke test and scan
+    runs-on: ubuntu-26.04
+    needs: build
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    env:
+      IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/qbittorrent-ee
+    steps:
+      - name: Download digests
+        uses: actions/download-artifact@v8
+        with:
+          path: /tmp/digests
+          pattern: digests-*
+
+      - name: Resolve per-arch digests
+        id: digests
+        run: |
+          echo "amd64=sha256:$(basename /tmp/digests/digests-amd64/*)" >> "$GITHUB_OUTPUT"
+          echo "arm64=sha256:$(basename /tmp/digests/digests-arm64/*)" >> "$GITHUB_OUTPUT"
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v4
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Pull images
+        run: |
+          docker pull "${IMAGE}@${{ steps.digests.outputs.amd64 }}"
+          docker pull --platform linux/arm64 "${IMAGE}@${{ steps.digests.outputs.arm64 }}"
+
+      - name: Check binaries
+        run: |
+          docker run --rm "${IMAGE}@${{ steps.digests.outputs.amd64 }}" /usr/bin/qbittorrent-nox --version
+          docker run --rm --platform linux/arm64 "${IMAGE}@${{ steps.digests.outputs.arm64 }}" /usr/bin/qbittorrent-nox --version
+
+      - name: Smoke test WebUI
+        run: |
+          set -eux
+          docker run -d --name qbt-smoke -p 18080:8080 "${IMAGE}@${{ steps.digests.outputs.amd64 }}"
+          trap 'docker rm -f qbt-smoke >/dev/null 2>&1 || true' EXIT
+          code=000
+          for _ in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18080/ || true)
+            [ "${code}" = "200" ] && break
+            sleep 2
+          done
+          docker logs qbt-smoke || true
+          [ "${code}" = "200" ]
+
+      - name: Trivy vulnerability scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: "${{ env.IMAGE }}@${{ steps.digests.outputs.amd64 }}"
+          format: sarif
+          output: trivy-results.sarif
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "0"
+
+      - name: Upload Trivy results
+        uses: github/codeql-action/upload-sarif@v4
+        # Best effort: code scanning may not be enabled on the repository. The
+        # SARIF file is always uploaded as an artifact below.
+        continue-on-error: true
+        with:
+          sarif_file: trivy-results.sarif
+          category: trivy
+
+      - name: Generate SBOM
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: "${{ env.IMAGE }}@${{ steps.digests.outputs.amd64 }}"
+          format: cyclonedx
+          output: sbom.cdx.json
+          exit-code: "0"
+
+      - name: Upload security reports
+        uses: actions/upload-artifact@v7
+        with:
+          name: security-reports
+          path: |
+            trivy-results.sarif
+            sbom.cdx.json
+          retention-days: 30
+
   merge:
     name: Publish multi-arch manifest
-    runs-on: ubuntu-latest
-    needs: build
+    runs-on: ubuntu-26.04
+    needs: test
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    env:
+      IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/qbittorrent-ee
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -93,6 +212,18 @@ jobs:
       - name: Read release tag
         id: tag
         run: echo "value=$(cat tag)" >> "$GITHUB_OUTPUT"
+
+      - name: Derive version tags
+        env:
+          TAG: ${{ steps.tag.outputs.value }}
+        run: |
+          version="${TAG#release-}"
+          {
+            echo "TAG=${TAG}"
+            echo "VERSION=${version}"
+            echo "PATCH_VERSION=${version%.*}"
+            echo "MINOR_VERSION=${version%.*.*}"
+          } >> "$GITHUB_ENV"
 
       - name: Download digests
         uses: actions/download-artifact@v8
@@ -109,9 +240,6 @@ jobs:
 
       - name: Create and push manifest list
         working-directory: /tmp/digests
-        env:
-          IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/${{ env.IMAGE_NAME }}
-          TAG: ${{ steps.tag.outputs.value }}
         run: |
           set -eux
           digests=()
@@ -121,10 +249,35 @@ jobs:
           docker buildx imagetools create \
             --tag "${IMAGE}:latest" \
             --tag "${IMAGE}:${TAG}" \
+            --tag "${IMAGE}:${VERSION}" \
+            --tag "${IMAGE}:${PATCH_VERSION}" \
+            --tag "${IMAGE}:${MINOR_VERSION}" \
             "${digests[@]}"
+          docker buildx imagetools inspect "${IMAGE}:${VERSION}"
 
-      - name: Inspect image
-        env:
-          IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/${{ env.IMAGE_NAME }}
-          TAG: ${{ steps.tag.outputs.value }}
-        run: docker buildx imagetools inspect "${IMAGE}:${TAG}"
+      - name: Resolve image digest
+        id: digest
+        run: |
+          digest=$(docker buildx imagetools inspect "${IMAGE}:${VERSION}" | awk '/^Digest:/{print $2; exit}')
+          if [ -z "${digest}" ]; then
+            echo "Could not resolve the manifest digest" >&2
+            exit 1
+          fi
+          echo "value=${digest}" >> "$GITHUB_OUTPUT"
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: index.docker.io/${{ env.IMAGE }}
+          subject-digest: ${{ steps.digest.outputs.value }}
+
+      - name: Sync Docker Hub description
+        uses: peter-evans/dockerhub-description@v5
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          repository: ${{ env.IMAGE }}
+          readme-filepath: ./README.md
+        # The image is already published at this point; a description update
+        # must not fail the release.
+        continue-on-error: true
