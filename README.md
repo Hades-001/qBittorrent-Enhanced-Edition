@@ -69,6 +69,7 @@ services:
 | `CONFIGURATION` | `/etc/qbittorrent` | qBittorrent profile directory. |
 | `DOWNLOADS` | `/root/downloads` | Default download directory. |
 | `TORRENTS` | `/root/torrents` | Watched-torrents directory. |
+| `HOME` | `/etc/qbittorrent` | Home directory of the qBittorrent process. Needed because gosu would otherwise set `HOME=/` for numeric UIDs, which breaks qBittorrent's cache directory. |
 | `SKIP_CHOWN` | `0` | Set to `1` to skip ownership fixes on start (useful with read-only mounts). |
 | `CHOWN_RECURSIVE` | `0` | Set to `1` to recursively `chown` the download/torrent directories on start. Only the top-level directory is fixed otherwise, which keeps startup fast on large libraries. |
 

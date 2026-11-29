@@ -141,22 +141,26 @@ jobs:
 
       - name: Check binaries
         run: |
-          docker run --rm "${IMAGE}@${{ steps.digests.outputs.amd64 }}" /usr/bin/qbittorrent-nox --version
-          docker run --rm --platform linux/arm64 "${IMAGE}@${{ steps.digests.outputs.arm64 }}" /usr/bin/qbittorrent-nox --version
+          docker run --rm "${IMAGE}@${{ steps.digests.outputs.amd64 }}" \
+            /usr/bin/qbittorrent-nox --profile=/etc/qbittorrent --version
+          docker run --rm --platform linux/arm64 "${IMAGE}@${{ steps.digests.outputs.arm64 }}" \
+            /usr/bin/qbittorrent-nox --profile=/etc/qbittorrent --version
 
       - name: Smoke test WebUI
         run: |
           set -eux
           docker run -d --name qbt-smoke -p 18080:8080 "${IMAGE}@${{ steps.digests.outputs.amd64 }}"
           trap 'docker rm -f qbt-smoke >/dev/null 2>&1 || true' EXIT
+          # Any HTTP status (200, 401, ...) proves the WebUI is up; 000 means
+          # the connection failed.
           code=000
           for _ in $(seq 1 60); do
             code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18080/ || true)
-            [ "${code}" = "200" ] && break
+            [ "${code}" != "000" ] && break
             sleep 2
           done
           docker logs qbt-smoke || true
-          [ "${code}" = "200" ]
+          [ "${code}" != "000" ]
 
       - name: Trivy vulnerability scan
         uses: aquasecurity/trivy-action@v0.36.0

@@ -108,18 +108,20 @@ ENV PUID=1000 \
     CONFIGURATION=/etc/qbittorrent \
     DOWNLOADS=/root/downloads \
     TORRENTS=/root/torrents \
-    WEBUI_PORT=8080
+    WEBUI_PORT=8080 \
+    HOME=/etc/qbittorrent
 
 COPY --chmod=755 docker-entrypoint.sh /bin/entrypoint.sh
+COPY --chmod=755 docker-healthcheck.py /usr/local/bin/healthcheck.py
 ENTRYPOINT ["/bin/entrypoint.sh"]
 
 EXPOSE ${WEBUI_PORT}
 
-# The WebUI serves its login page on "/" once it is ready, and python3 is
-# already installed. Override or disable the check if the WebUI is bound to a
-# non-loopback address or served over HTTPS.
+# The WebUI answers on "/" once it is ready (401 until authenticated), and
+# python3 is already installed. Override or disable the check if the WebUI is
+# bound to a non-loopback address or served over HTTPS.
 HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
-    CMD python3 -c "import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:' + os.environ.get('WEBUI_PORT', '8080') + '/', timeout=5)"
+    CMD ["python3", "/usr/local/bin/healthcheck.py"]
 
 # "exec" makes qBittorrent replace the shell so it becomes PID 1 and receives
 # SIGTERM from `docker stop` directly. --confirm-legal-notice suppresses the
