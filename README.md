@@ -30,8 +30,8 @@ docker run -d \
   -p 6881:6881 \
   -p 6881:6881/udp \
   -v ./config:/etc/qbittorrent \
-  -v ./downloads:/root/downloads \
-  -v ./torrents:/root/torrents \
+  -v ./downloads:/downloads \
+  -v ./torrents:/torrents \
   --restart unless-stopped \
   hades001/qbittorrent-ee:latest
 ```
@@ -59,8 +59,8 @@ services:
       - "6881:6881/udp"
     volumes:
       - ./config:/etc/qbittorrent
-      - ./downloads:/root/downloads
-      - ./torrents:/root/torrents
+      - ./downloads:/downloads
+      - ./torrents:/torrents
     restart: unless-stopped
 ```
 
@@ -76,24 +76,23 @@ services:
 | `TORRENTING_PORT` | `6881` | Port used for incoming BitTorrent connections (TCP/UDP). Passed as `--torrenting-port` to qBittorrent on startup. |
 | `TZ` | `Asia/Shanghai` | Timezone. |
 | `CONFIGURATION` | `/etc/qbittorrent` | qBittorrent profile directory. |
-| `DOWNLOADS_PATH` | `/root/downloads` | Download directory whose ownership is fixed on startup. |
-| `TORRENTS_PATH` | `/root/torrents` | Watched-torrents directory whose ownership is fixed on startup. |
+| `DOWNLOADS_PATH` | `/downloads` | Download directory whose ownership is fixed on startup. |
+| `TORRENTS_PATH` | `/torrents` | Watched-torrents directory whose ownership is fixed on startup. |
 | `HOME` | `/etc/qbittorrent` | Home directory of the qBittorrent process. Needed because gosu would otherwise set `HOME=/` for numeric UIDs, which breaks qBittorrent's cache directory. |
 | `SKIP_CHOWN` | `0` | Set to `1` to skip ownership fixes on start (useful with read-only mounts). |
 | `CHOWN_RECURSIVE` | `0` | Set to `1` to recursively `chown` the download/torrent directories on start. Only the top-level directory is fixed otherwise, which keeps startup fast on large libraries. |
 
 `DOWNLOADS_PATH` and `TORRENTS_PATH` are the directories whose ownership is
 fixed when the container starts. If you mount your data elsewhere, point them
-at the corresponding mount points. They were renamed from `DOWNLOADS` and
-`TORRENTS`.
+at the corresponding mount points.
 
 ### Volumes
 
 | Path | Description |
 | --- | --- |
 | `/etc/qbittorrent` | Configuration, resume data and logs. Keep this persistent. |
-| `/root/downloads` | Default download location. |
-| `/root/torrents` | Watch folder for `.torrent` files. |
+| `/downloads` | Default download location. |
+| `/torrents` | Watch folder for `.torrent` files. |
 
 ### Ports
 

@@ -97,7 +97,7 @@ RUN set -eux; \
         tzdata \
         zlib1g; \
     rm -rf /var/lib/apt/lists/*; \
-    mkdir -p /etc/qbittorrent /root/downloads /root/torrents; \
+    mkdir -p /etc/qbittorrent /downloads /torrents; \
     ln -snf "/usr/share/zoneinfo/${TZ}" /etc/localtime; \
     echo "${TZ}" > /etc/timezone
 
@@ -108,8 +108,8 @@ VOLUME ["/etc/qbittorrent"]
 ENV PUID=1000 \
     PGID=1000 \
     CONFIGURATION=/etc/qbittorrent \
-    DOWNLOADS_PATH=/root/downloads \
-    TORRENTS_PATH=/root/torrents \
+    DOWNLOADS_PATH=/downloads \
+    TORRENTS_PATH=/torrents \
     WEBUI_PORT=8080 \
     TORRENTING_PORT=6881 \
     HOME=/etc/qbittorrent
