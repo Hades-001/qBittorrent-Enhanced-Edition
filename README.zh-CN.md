@@ -132,12 +132,14 @@ docker build \
 - `.github/workflows/release.yml` — 构建原生 `amd64` 和 `arm64` 镜像，对两者做冒烟测试，
   使用 Trivy 扫描 amd64 镜像，发布单个多架构 manifest 并为其生成来源证明（provenance）。
 - `.github/workflows/ci.yml` — 在 Pull Request 上运行 hadolint/actionlint 和构建冒烟测试。
-- `.github/workflows/update-upstream.yml` — 每小时轮询上游，发现新的 qBittorrent
-  Enhanced Edition 版本时创建 PR，更新 `tag` 以及 `TAG`/`SOURCE_SHA256` 构建参数。
+- `.github/workflows/update-upstream.yml` — 每小时轮询上游，发现新版本后直接把版本更新
+  （`tag` 以及 `TAG`/`SOURCE_SHA256` 构建参数）提交到 `main`，并显式触发发布工作流，
+  无需 PR 或手动合并。
 - `.github/dependabot.yml` — 保持 GitHub Actions 更新。
 
-更新工作流使用仓库的 `GITHUB_TOKEN` 创建 Pull Request；需要开启
-**Settings → Actions → General → Allow GitHub Actions to create and approve pull requests**。
+更新工作流使用仓库的 `GITHUB_TOKEN` 推送，并显式派发发布工作流（使用 `GITHUB_TOKEN`
+产生的 push 不会触发 `push` 工作流）。如果 `main` 启用了分支保护，需要允许 GitHub Actions
+向其推送。
 
 Debian 基础镜像刻意使用浮动的 `debian:13-slim` 标签，不单独追踪更新：只有上游发布新版本
 （或手动触发）时才会重新构建，每次构建会使用最新的 Debian 13 软件包。

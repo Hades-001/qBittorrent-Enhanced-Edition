@@ -139,14 +139,16 @@ docker build \
   multi-arch manifest and attests its provenance.
 - `.github/workflows/ci.yml` — runs hadolint/actionlint and a build smoke test
   on pull requests.
-- `.github/workflows/update-upstream.yml` — polls upstream every hour and opens
-  a PR that updates `tag` plus the `TAG`/`SOURCE_SHA256` build args when a new
-  qBittorrent Enhanced Edition release is published.
+- `.github/workflows/update-upstream.yml` — polls upstream every hour, commits
+  the version bump (`tag` plus the `TAG`/`SOURCE_SHA256` build args) directly to
+  `main`, and dispatches the release workflow. No pull request or manual merge
+  is needed.
 - `.github/dependabot.yml` — keeps GitHub Actions up to date.
 
-The update workflow opens pull requests with the repository's `GITHUB_TOKEN`;
-enable **Settings → Actions → General → Allow GitHub Actions to create and
-approve pull requests** for it to work.
+The update workflow pushes with the repository's `GITHUB_TOKEN` and dispatches
+the release workflow explicitly, because pushes made with `GITHUB_TOKEN` do not
+trigger `push` workflows. If `main` has branch protection, allow GitHub Actions
+to push to it.
 
 The Debian base image intentionally uses the floating `debian:13-slim` tag and
 is not tracked separately: rebuilds only happen when an upstream release is

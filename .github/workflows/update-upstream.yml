@@ -9,15 +9,18 @@ on:
 
 permissions:
   contents: write
-  pull-requests: write
+  actions: write
 
 jobs:
   update:
-    name: Check for a new upstream release
+    name: Update to the latest upstream release
     runs-on: ubuntu-26.04
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
 
       - name: Resolve latest release
         id: release
@@ -51,16 +54,31 @@ jobs:
           sed -i -E "s|^ARG SOURCE_SHA256=.*|ARG SOURCE_SHA256=${sha}|" Dockerfile
           git diff --stat
 
-      - name: Create pull request
+      - name: Commit and push to main
         if: steps.release.outputs.changed == 'true'
-        uses: peter-evans/create-pull-request@v8
-        with:
-          commit-message: "chore: bump qBittorrent EE to ${{ steps.release.outputs.latest }}"
-          title: "chore: bump qBittorrent EE to ${{ steps.release.outputs.latest }}"
-          body: |
-            Automated update to `${{ steps.release.outputs.latest }}`.
+        env:
+          LATEST: ${{ steps.release.outputs.latest }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tag Dockerfile
+          git commit -m "chore: bump qBittorrent EE to ${LATEST}"
+          git pull --rebase origin main
+          git push origin HEAD:main
 
-            - Updated `tag`
-            - Updated `ARG TAG` and `ARG SOURCE_SHA256` in `Dockerfile`
-          branch: chore/qbittorrent-${{ steps.release.outputs.latest }}
-          delete-branch: true
+      - name: Dispatch the release workflow
+        # Pushes made with GITHUB_TOKEN do not trigger `push` workflows, so the
+        # release workflow is dispatched explicitly.
+        if: steps.release.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          curl -fsSL -X POST \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "Content-Type: application/json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/release.yml/dispatches" \
+            --data '{"ref":"main"}'
