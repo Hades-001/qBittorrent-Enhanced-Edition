@@ -7,9 +7,11 @@
 # and Boost 1.83, which satisfy qBittorrent 5.x's requirements
 # (Qt >= 6.6, libtorrent >= 2.0.10, OpenSSL >= 3.0.2, Boost >= 1.76).
 #
-# The base image is pinned by digest for reproducible builds. Dependabot
-# (.github/dependabot.yml) opens PRs when Debian publishes a new image.
-FROM debian:13-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS builder
+# The base image deliberately follows the floating debian:13-slim tag: rebuilds
+# are triggered by upstream qBittorrent Enhanced Edition releases, and each
+# rebuild picks up the latest Debian 13 packages. Debian updates are not
+# tracked separately.
+FROM debian:13-slim AS builder
 
 ARG DEBIAN_FRONTEND=noninteractive
 ARG QBITTORRENT_REPO=c0re100/qBittorrent-Enhanced-Edition
@@ -61,7 +63,7 @@ RUN set -eux; \
     cmake --build build --parallel "$(nproc)"; \
     DESTDIR=/staging cmake --install build
 
-FROM debian:13-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+FROM debian:13-slim
 
 ARG DEBIAN_FRONTEND=noninteractive
 

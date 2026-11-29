@@ -132,14 +132,15 @@ docker build \
 - `.github/workflows/release.yml` — 构建原生 `amd64` 和 `arm64` 镜像，对两者做冒烟测试，
   使用 Trivy 扫描 amd64 镜像，发布单个多架构 manifest 并为其生成来源证明（provenance）。
 - `.github/workflows/ci.yml` — 在 Pull Request 上运行 hadolint/actionlint 和构建冒烟测试。
-- `.github/workflows/update-upstream.yml` — 每周检查上游新版本，并创建 PR 更新 `tag`
-  以及 `TAG`/`SOURCE_SHA256` 构建参数。
-- `.github/dependabot.yml` — 保持 GitHub Actions 和 Debian 基础镜像更新。
+- `.github/workflows/update-upstream.yml` — 每小时轮询上游，发现新的 qBittorrent
+  Enhanced Edition 版本时创建 PR，更新 `tag` 以及 `TAG`/`SOURCE_SHA256` 构建参数。
+- `.github/dependabot.yml` — 保持 GitHub Actions 更新。
 
-每周更新工作流使用仓库的 `GITHUB_TOKEN` 创建 Pull Request；需要开启
+更新工作流使用仓库的 `GITHUB_TOKEN` 创建 Pull Request；需要开启
 **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests**。
 
-Debian 基础镜像在 `Dockerfile` 中通过 digest 固定以保证可复现构建，Dependabot 会提交更新。
+Debian 基础镜像刻意使用浮动的 `debian:13-slim` 标签，不单独追踪更新：只有上游发布新版本
+（或手动触发）时才会重新构建，每次构建会使用最新的 Debian 13 软件包。
 平台构建禁用了 buildx 证明（attestation），因为这会将各架构的 digest 变成 index digest
 并破坏 manifest 合并；最终多架构镜像的 provenance 由 `merge` job 生成，
 每次发布还会上传 CycloneDX SBOM。

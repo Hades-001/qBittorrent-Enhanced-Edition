@@ -2,8 +2,9 @@ name: Update upstream version
 
 on:
   schedule:
-    # Every Monday at 03:17 UTC.
-    - cron: "17 3 * * 1"
+    # GitHub has no cross-repository "release published" event, so poll hourly;
+    # a new upstream release is picked up within an hour of publication.
+    - cron: "0 * * * *"
   workflow_dispatch:
 
 permissions:

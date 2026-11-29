@@ -139,22 +139,22 @@ docker build \
   multi-arch manifest and attests its provenance.
 - `.github/workflows/ci.yml` — runs hadolint/actionlint and a build smoke test
   on pull requests.
-- `.github/workflows/update-upstream.yml` — checks for a new upstream release
-  every week and opens a PR that updates `tag` plus the `TAG`/`SOURCE_SHA256`
-  build args.
-- `.github/dependabot.yml` — keeps GitHub Actions and the Debian base image
-  up to date.
+- `.github/workflows/update-upstream.yml` — polls upstream every hour and opens
+  a PR that updates `tag` plus the `TAG`/`SOURCE_SHA256` build args when a new
+  qBittorrent Enhanced Edition release is published.
+- `.github/dependabot.yml` — keeps GitHub Actions up to date.
 
-The weekly update workflow opens pull requests with the repository's
-`GITHUB_TOKEN`; enable **Settings → Actions → General → Allow GitHub Actions to
-create and approve pull requests** for it to work.
+The update workflow opens pull requests with the repository's `GITHUB_TOKEN`;
+enable **Settings → Actions → General → Allow GitHub Actions to create and
+approve pull requests** for it to work.
 
-The Debian base image is pinned by digest in the `Dockerfile` for reproducible
-builds; Dependabot proposes updates. The per-platform builds disable buildx
-attestations because they would turn the per-arch digest into an index digest
-and break the manifest merge; provenance for the final multi-arch image is
-attested by the `merge` job instead, and an SBOM (CycloneDX) is uploaded with
-each release.
+The Debian base image intentionally uses the floating `debian:13-slim` tag and
+is not tracked separately: rebuilds only happen when an upstream release is
+published (or manually), and each rebuild picks up the latest Debian 13
+packages. The per-platform builds disable buildx attestations because they
+would turn the per-arch digest into an index digest and break the manifest
+merge; provenance for the final multi-arch image is attested by the `merge` job
+instead, and an SBOM (CycloneDX) is uploaded with each release.
 
 ## License
 
