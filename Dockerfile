@@ -111,13 +111,14 @@ ENV PUID=1000 \
     DOWNLOADS=/root/downloads \
     TORRENTS=/root/torrents \
     WEBUI_PORT=8080 \
+    TORRENTING_PORT=6881 \
     HOME=/etc/qbittorrent
 
 COPY --chmod=755 docker-entrypoint.sh /bin/entrypoint.sh
 COPY --chmod=755 docker-healthcheck.py /usr/local/bin/healthcheck.py
 ENTRYPOINT ["/bin/entrypoint.sh"]
 
-EXPOSE ${WEBUI_PORT}
+EXPOSE ${WEBUI_PORT} ${TORRENTING_PORT}/tcp ${TORRENTING_PORT}/udp
 
 # The WebUI answers on "/" once it is ready (401 until authenticated), and
 # python3 is already installed. Override or disable the check if the WebUI is
@@ -131,4 +132,5 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
 CMD exec /usr/bin/qbittorrent-nox \
     --profile=/etc/qbittorrent \
     --webui-port="${WEBUI_PORT}" \
+    --torrenting-port="${TORRENTING_PORT}" \
     --confirm-legal-notice

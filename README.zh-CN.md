@@ -12,7 +12,7 @@
   并用固定的 SHA-256 校验值校验源码包，不下载任何预编译可执行文件。
 - **多架构**：`linux/amd64` 和 `linux/arm64`。
 - 基于 **Debian 13**（Qt 6.8、libtorrent-rasterbar 2.0.11）。
-- 通过 gosu 以 `PUID:PGID` 运行 qBittorrent，WebUI 端口、时区和目录布局均可自定义。
+- 通过 gosu 以 `PUID:PGID` 运行 qBittorrent，WebUI 端口、BT 监听端口、时区和目录布局均可自定义。
 
 ## 快速开始
 
@@ -22,8 +22,11 @@ docker run -d \
   -e PUID=1000 \
   -e PGID=1000 \
   -e WEBUI_PORT=8080 \
+  -e TORRENTING_PORT=6881 \
   -e TZ=Asia/Shanghai \
   -p 8080:8080 \
+  -p 6881:6881 \
+  -p 6881:6881/udp \
   -v ./config:/etc/qbittorrent \
   -v ./downloads:/root/downloads \
   -v ./torrents:/root/torrents \
@@ -45,9 +48,12 @@ services:
       - PUID=1000
       - PGID=1000
       - WEBUI_PORT=8080
+      - TORRENTING_PORT=6881
       - TZ=Asia/Shanghai
     ports:
       - "8080:8080"
+      - "6881:6881"
+      - "6881:6881/udp"
     volumes:
       - ./config:/etc/qbittorrent
       - ./downloads:/root/downloads
@@ -64,6 +70,7 @@ services:
 | `PUID` | `1000` | qBittorrent 运行所使用的 UID。 |
 | `PGID` | `1000` | qBittorrent 运行所使用的 GID。 |
 | `WEBUI_PORT` | `8080` | WebUI 端口。启动时同时作为 `--webui-port` 传给 qBittorrent。 |
+| `TORRENTING_PORT` | `6881` | BitTorrent 传入连接使用的端口（TCP/UDP）。启动时同时作为 `--torrenting-port` 传给 qBittorrent。 |
 | `TZ` | `Asia/Shanghai` | 时区。 |
 | `CONFIGURATION` | `/etc/qbittorrent` | qBittorrent 配置目录。 |
 | `DOWNLOADS` | `/root/downloads` | 默认下载目录。 |
@@ -85,6 +92,7 @@ services:
 | 端口 | 说明 |
 | --- | --- |
 | `8080` | WebUI（可通过 `WEBUI_PORT` 修改）。 |
+| `6881/tcp`、`6881/udp` | BitTorrent 传入连接（可通过 `TORRENTING_PORT` 修改）。 |
 
 ### 法律声明
 

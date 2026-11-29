@@ -13,8 +13,8 @@ Headless [qBittorrent Enhanced Edition](https://github.com/c0re100/qBittorrent-E
   pinned SHA-256 checksum. No prebuilt executable is downloaded.
 - **Multi-arch**: `linux/amd64` and `linux/arm64`.
 - **Debian 13** based (Qt 6.8, libtorrent-rasterbar 2.0.11).
-- Runs qBittorrent as `PUID:PGID` through gosu, with a WebUI port, timezone
-  and volume layout that are easy to customise.
+- Runs qBittorrent as `PUID:PGID` through gosu, with WebUI/torrenting ports,
+  timezone and volume layout that are easy to customise.
 
 ## Quick start
 
@@ -24,8 +24,11 @@ docker run -d \
   -e PUID=1000 \
   -e PGID=1000 \
   -e WEBUI_PORT=8080 \
+  -e TORRENTING_PORT=6881 \
   -e TZ=Asia/Shanghai \
   -p 8080:8080 \
+  -p 6881:6881 \
+  -p 6881:6881/udp \
   -v ./config:/etc/qbittorrent \
   -v ./downloads:/root/downloads \
   -v ./torrents:/root/torrents \
@@ -48,9 +51,12 @@ services:
       - PUID=1000
       - PGID=1000
       - WEBUI_PORT=8080
+      - TORRENTING_PORT=6881
       - TZ=Asia/Shanghai
     ports:
       - "8080:8080"
+      - "6881:6881"
+      - "6881:6881/udp"
     volumes:
       - ./config:/etc/qbittorrent
       - ./downloads:/root/downloads
@@ -67,6 +73,7 @@ services:
 | `PUID` | `1000` | UID that qBittorrent runs as. |
 | `PGID` | `1000` | GID that qBittorrent runs as. |
 | `WEBUI_PORT` | `8080` | WebUI port. Also passed as `--webui-port` to qBittorrent on startup. |
+| `TORRENTING_PORT` | `6881` | Port used for incoming BitTorrent connections (TCP/UDP). Passed as `--torrenting-port` to qBittorrent on startup. |
 | `TZ` | `Asia/Shanghai` | Timezone. |
 | `CONFIGURATION` | `/etc/qbittorrent` | qBittorrent profile directory. |
 | `DOWNLOADS` | `/root/downloads` | Default download directory. |
@@ -88,6 +95,7 @@ services:
 | Port | Description |
 | --- | --- |
 | `8080` | WebUI (change with `WEBUI_PORT`). |
+| `6881/tcp`, `6881/udp` | BitTorrent incoming connections (change with `TORRENTING_PORT`). |
 
 ### Legal notice
 
